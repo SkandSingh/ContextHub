@@ -3,6 +3,7 @@ uvicorn
 python-dotenv
 requests
 numpy
+pydantic-settings
 
 google-generativeai
 langchain-google-genai
