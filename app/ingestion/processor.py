@@ -1,7 +1,9 @@
 import os
 import sys
+import shutil
 import uuid
 import json
+from typing import Optional
 import logfire
 
 from qdrant_client import QdrantClient
@@ -16,12 +18,49 @@ from app.ingestion.chunking.splitter import chunk_text
 
 logfire.configure(service_name="entrprise-ingestion-service")
 
-PROCESSED_DATA_DIR="processed data"
+PROCESSED_DATA_DIR = "processed_data"
 
-qdrant_client=QdrantClient(
-    url=settings.QDRANT_URL,
-    api_key=settings.QDRANT_API_KEY
-)
+_qdrant_client = None
+
+
+def wipe_processed_output(source_type: Optional[str] = None):
+    """Remove previously generated local processed-data output."""
+    if source_type:
+        target_dir = os.path.join(PROCESSED_DATA_DIR, source_type)
+        if os.path.isdir(target_dir):
+            shutil.rmtree(target_dir)
+            logfire.info(f"Cleared local processed data at {target_dir}.")
+        return
+
+    if os.path.isdir(PROCESSED_DATA_DIR):
+        shutil.rmtree(PROCESSED_DATA_DIR)
+        logfire.info(f"Cleared local processed data at {PROCESSED_DATA_DIR}.")
+
+
+def get_qdrant_client():
+    """Create a Qdrant client only when the configured server is reachable."""
+    global _qdrant_client
+
+    if _qdrant_client is not None:
+        return _qdrant_client
+
+    if not settings.QDRANT_URL:
+        logfire.warning("QDRANT_CLUSTER_ENDPOINT is not set; skipping vector indexing.")
+        return None
+
+    try:
+        client = QdrantClient(
+            url=settings.QDRANT_URL,
+            api_key=settings.QDRANT_API_KEY,
+            timeout=10,
+        )
+        client.get_collections()
+        _qdrant_client = client
+        return _qdrant_client
+
+    except Exception as exc:
+        logfire.warning(f"Qdrant is unavailable ({exc}); skipping vector indexing.")
+        return None
 
 def save_processed_locally(data: dict, source_type: str, filename: str) -> str:
     """Save parsed chunk metadata as JSON in processed_data/<source_type>/."""
@@ -86,7 +125,14 @@ def process_file(file_path: str, filename: str, source_type: str):
                     for chunk, vector in zip(chunks, embeddings)
                 ]
 
-                qdrant_client.upsert(
+                qdrant = get_qdrant_client()
+                if qdrant is None:
+                    logfire.info(
+                        f"Skipping Qdrant indexing for {filename}; processed data was saved locally."
+                    )
+                    return
+
+                qdrant.upsert(
                     collection_name=settings.QDRANT_COLLECTION,
                     points=points,
                 )
@@ -105,24 +151,30 @@ def process_directory(dir_path: str, source_type: str):
             process_file(os.path.join(dir_path, filename), filename, source_type)
 
 
-def run_universal_ingestion(base_dir: str, explicit_source_type: str = None, wipe: bool = False):
+def run_universal_ingestion(base_dir: str, explicit_source_type: Optional[str] = None, wipe: bool = False):
     """
     Scan base_dir, map sub-folders to source types, and ingest all documents.
     Pass --wipe to drop and recreate the Qdrant collection before ingestion.
     """
     with logfire.span("Universal Ingestion Started", base_directory=base_dir):
+        qdrant = get_qdrant_client()
+
+        if wipe:
+            wipe_processed_output(explicit_source_type)
 
         # Wipe collection if requested
-        if wipe:
+        if wipe and qdrant is not None:
             with logfire.span("Wiping Collection"):
-                if qdrant_client.collection_exists(settings.QDRANT_COLLECTION):
-                    qdrant_client.delete_collection(settings.QDRANT_COLLECTION)
+                if qdrant.collection_exists(settings.QDRANT_COLLECTION):
+                    qdrant.delete_collection(settings.QDRANT_COLLECTION)
                     logfire.info(f"Collection '{settings.QDRANT_COLLECTION}' deleted.")
+        elif wipe:
+            logfire.warning("--wipe was requested, but Qdrant is unavailable; skipping collection reset.")
 
         # Recreate collection — dimension resolved at runtime after embedding model probe
-        if not qdrant_client.collection_exists(settings.QDRANT_COLLECTION):
+        if qdrant is not None and not qdrant.collection_exists(settings.QDRANT_COLLECTION):
             dim = get_embedding_dim()
-            qdrant_client.create_collection(
+            qdrant.create_collection(
                 collection_name=settings.QDRANT_COLLECTION,
                 vectors_config=models.VectorParams(
                     size=dim,
@@ -133,7 +185,11 @@ def run_universal_ingestion(base_dir: str, explicit_source_type: str = None, wip
                 f"Created collection '{settings.QDRANT_COLLECTION}' "
                 f"({dim}-dim, Cosine)."
             )
-        
+        elif qdrant is None:
+            logfire.warning(
+                "Qdrant connection not available; continuing with local processed-data output only."
+            )
+
         # Route to sub-folders or treat the whole dir as one source
         subdirs = [
             d for d in os.listdir(base_dir)

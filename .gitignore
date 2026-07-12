@@ -32,7 +32,8 @@ dist/
 
 # Tooling / notebook artifacts
 .ipynb_checkpoints/
-
+processed_data/
+DATA/
 # IDE / editor settings
 .vscode/
 .idea/

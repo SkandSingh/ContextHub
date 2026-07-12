@@ -11,7 +11,7 @@ sentence-transformers
 
 qdrant-client
 
-unstructured
+unstructured[pptx]
 python-docx
 pypdf
 beautifulsoup4
