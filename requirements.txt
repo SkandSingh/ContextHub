@@ -8,6 +8,7 @@ pydantic-settings
 google-generativeai
 langchain-google-genai
 sentence-transformers
+langchain-groq
 
 qdrant-client
 
@@ -19,3 +20,5 @@ pdfplumber
 
 logfire
 loguru
+
+flashrank

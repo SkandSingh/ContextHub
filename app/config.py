@@ -1,16 +1,20 @@
-import os
-from dotenv import load_dotenv
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()
+class Settings(BaseSettings):
+    GEMINI_API_KEY: SecretStr
+    QDRANT_URL: str
+    QDRANT_API_KEY: SecretStr
 
-class Settings:
-    GEMINI_API_KEY=os.getenv("GEMINI_API_KEY")
-    QDRANT_URL=os.getenv("QDRANT_CLUSTER_ENDPOINT")
-    QDRANT_API_KEY=os.getenv("QDRANT_API_KEY")
-    QDRANT_COLLECTION="ContextHUB_RAG"
+    QDRANT_COLLECTION: str = "ContextHUB_RAG"
 
-    GROQ_API_KEY=os.getenv("GROQ_API_KEY")
-    GROQ_MODEL="llama-3.3-70b-versatile"
-    GROQ_FALLBACK_API_KEY=os.getenv("GROQ_FALLBACK_API_KEY")
+    GROQ_API_KEY: SecretStr
+    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_FALLBACK_API_KEY: SecretStr
 
-settings=Settings()
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore"
+    )
+
+settings: Settings = Settings()   # type: ignore
