@@ -4,6 +4,7 @@ python-dotenv
 requests
 numpy
 pydantic-settings
+langgraph
 
 google-generativeai
 langchain-google-genai
