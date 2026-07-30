@@ -2,7 +2,6 @@ from collections.abc import Mapping
 from typing import Any
 
 import logfire
-from app.guardrails.colang.responses import GUARDRAIL_UNAVAILABLE, PROMPT_INJECTION
 from app.guardrails.input.base import BaseInputGuard
 from app.guardrails.models import GuardrailResult
 from app.guardrails.rails import get_rails
@@ -32,13 +31,13 @@ class NeMoGuard(BaseInputGuard):
             except Exception:
                 # A validation outage must not silently become an allow.
                 logfire.exception("NeMo input validation failed; request denied.")
-                return GuardrailResult(True, GUARDRAIL_UNAVAILABLE, "GUARDRAIL_UNAVAILABLE")
+                return GuardrailResult(blocked=True, reason="GUARDRAIL_UNAVAILABLE")
 
             # With only NeMo input rails enabled, a permitted request is
             # returned unchanged. A refusal message means the rail stopped it.
             if content != message.strip():
                 logfire.info("NeMo input rail blocked request.")
-                return GuardrailResult(True, PROMPT_INJECTION, "UNSAFE_INPUT")
+                return GuardrailResult(blocked=True, reason="UNSAFE_INPUT")
 
             logfire.info("NeMo input rail passed request.")
             return GuardrailResult(blocked=False)

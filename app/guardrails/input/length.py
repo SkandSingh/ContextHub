@@ -1,25 +1,25 @@
 import logfire
 
-from app.guardrails.colang.responses import REQUEST_TOO_LONG
 from app.guardrails.input.base import BaseInputGuard
+from app.guardrails.limits import MAX_QUERY_LENGTH
 from app.guardrails.models import GuardrailResult
-
-MAX_INPUT_LENGTH = 5000
 
 
 class LengthGuard(BaseInputGuard):
     async def evaluate(self, message: str) -> GuardrailResult:
         with logfire.span("Length Guard"):
+            length = len(message)
 
-            if len(message) > MAX_INPUT_LENGTH:
+            if length > MAX_QUERY_LENGTH:
                 logfire.info(
-                    f"LengthGuard blocked request ({len(message)} characters)."
+                    f"LengthGuard blocked request ({length} characters)."
                 )
 
                 return GuardrailResult(
                     blocked=True,
-                    response=REQUEST_TOO_LONG,
                     reason="REQUEST_TOO_LONG",
+                    max_length=MAX_QUERY_LENGTH,
+                    actual_length=length,
                 )
 
             logfire.info("LengthGuard passed.")

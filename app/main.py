@@ -1,15 +1,23 @@
+from app.logging_config import configure_logging
+
+configure_logging()
+
 import os
 from typing import Optional
 
 import logfire
 from dotenv import load_dotenv
 from fastapi import FastAPI, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field
 
 from app.agents.graph import rag_agent
 from app.agents.state import AgentState
 from app.guardrails import InputGuardManager
+from app.guardrails.colang.responses import format_blocked_response
+from app.guardrails.limits import HARD_MAX_QUERY_LENGTH
 
 load_dotenv()
 
@@ -21,8 +29,49 @@ input_guard_manager = InputGuardManager()
 
 
 class QueryRequest(BaseModel):
-    q: str = Field(min_length=1, max_length=5000)
+    q: str = Field(min_length=1, max_length=HARD_MAX_QUERY_LENGTH)
     thread_id: Optional[str] = Field(default="default_user", max_length=128)
+
+
+def _blocked_query_payload(
+    question: str,
+    reason: str,
+    *,
+    answer: str | None = None,
+    **response_kwargs,
+) -> dict:
+    return {
+        "question": question,
+        "answer": answer or format_blocked_response(reason, **response_kwargs),
+        "thought_process": [f"Request blocked by {reason}."],
+        "status": "blocked",
+        "sources": [],
+    }
+
+
+@app.exception_handler(RequestValidationError)
+async def query_validation_exception_handler(
+    request,
+    exc: RequestValidationError,
+):
+    if request.url.path != "/query":
+        return JSONResponse(status_code=422, content={"detail": exc.errors()})
+
+    for error in exc.errors():
+        if error.get("loc") != ("body", "q"):
+            continue
+
+        error_type = error.get("type")
+        if error_type == "string_too_long":
+            return JSONResponse(
+                content=_blocked_query_payload("", "REQUEST_TOO_LONG"),
+            )
+        if error_type in {"string_too_short", "missing"}:
+            return JSONResponse(
+                content=_blocked_query_payload("", "INVALID_INPUT"),
+            )
+
+    return JSONResponse(status_code=422, content={"detail": exc.errors()})
 
 
 @app.get("/")
@@ -60,15 +109,11 @@ async def query(request: QueryRequest):
                     f"Request blocked by guardrail: {guard_result.reason}"
                 )
 
-                return {
-                    "question": request.q,
-                    "answer": guard_result.response,
-                    "thought_process": [
-                        f"Request blocked by {guard_result.reason}."
-                    ],
-                    "status": "blocked",
-                    "sources": [],
-                }
+                return _blocked_query_payload(
+                    request.q,
+                    guard_result.reason,
+                    answer=guard_result.response,
+                )
 
         initial_state: AgentState = {
             "messages": [

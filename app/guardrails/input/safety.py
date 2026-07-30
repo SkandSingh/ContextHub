@@ -5,7 +5,6 @@ import unicodedata
 
 import logfire
 
-from app.guardrails.colang.responses import INVALID_REQUEST, PROMPT_INJECTION
 from app.guardrails.input.base import BaseInputGuard
 from app.guardrails.models import GuardrailResult
 
@@ -26,9 +25,9 @@ class SafetyPrecheckGuard(BaseInputGuard):
             unicodedata.category(char).startswith("C") and char not in "\n\t"
             for char in normalized
         ):
-            return GuardrailResult(True, INVALID_REQUEST, "INVALID_INPUT")
+            return GuardrailResult(blocked=True, reason="INVALID_INPUT")
 
         if any(re.search(pattern, normalized, flags=re.IGNORECASE) for pattern in self._INJECTION_PATTERNS):
             logfire.info("Input blocked by deterministic injection precheck.")
-            return GuardrailResult(True, PROMPT_INJECTION, "PROMPT_INJECTION")
+            return GuardrailResult(blocked=True, reason="PROMPT_INJECTION")
         return GuardrailResult(blocked=False)

@@ -40,5 +40,13 @@ def search_enterprise_knowledge(query: str, limit: int = 8):
 
         return results
     except Exception as e:
-        logfire.error(f"Qdrant Search Failed: {e}")
+        err = str(e).lower()
+        if "dimension error" in err or "vector dimension" in err:
+            logfire.error(
+                "Qdrant dimension mismatch: query embeddings don't match "
+                "indexed vectors. Ensure GEMINI_API_KEY is set (3072-dim) "
+                "or re-ingest with the active embedding model."
+            )
+        else:
+            logfire.error(f"Qdrant Search Failed: {e}")
         return []

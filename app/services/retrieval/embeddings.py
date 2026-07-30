@@ -2,7 +2,6 @@ import time
 
 import logfire
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from pydantic import SecretStr
 from sentence_transformers import SentenceTransformer
 
 from app.config import settings
@@ -15,13 +14,17 @@ _active_model: GoogleGenerativeAIEmbeddings | SentenceTransformer | None = None
 _model_type: str | None = None
 
 
+def _create_gemini_embeddings() -> GoogleGenerativeAIEmbeddings:
+    return GoogleGenerativeAIEmbeddings(
+        model="models/gemini-embedding-2-preview",
+        google_api_key=settings.GEMINI_API_KEY.get_secret_value(),
+    )
+
+
 def _probe_gemini() -> GoogleGenerativeAIEmbeddings | None:
     """Try one embed call to verify Gemini is reachable."""
     try:
-        
-        model = GoogleGenerativeAIEmbeddings(
-            model="models/gemini-embedding-2-preview",
-        )
+        model = _create_gemini_embeddings()
 
         model.embed_query("probe")
 
@@ -32,7 +35,9 @@ def _probe_gemini() -> GoogleGenerativeAIEmbeddings | None:
 
     except Exception as e:
         logfire.warning(
-            f"Gemini probe failed: {e}. Using sentence-transformers fallback."
+            f"Gemini probe failed: {e}. Check GEMINI_API_KEY in .env. "
+            "Using sentence-transformers fallback (768-dim) — incompatible "
+            "with a 3072-dim Qdrant collection indexed via Gemini."
         )
         return None
 
