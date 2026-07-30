@@ -2,6 +2,9 @@ import logfire
 from app.agents.state import AgentState
 from app.services.retrieval.qdrant_service import search_enterprise_knowledge
 from app.services.retrieval.ranking_service import rerank_documents
+from app.guardrails.retrieval import RetrievedDocumentGuard
+
+document_guard = RetrievedDocumentGuard()
 
 def retrieve_node(state: AgentState):
     """
@@ -20,10 +23,14 @@ def retrieve_node(state: AgentState):
             reranked_contents = rerank_documents(query, doc_contents, top_n=5)
             logfire.info("Reranking complete. Kept top 5 most relevant chunks.")
 
-        formatted_docs = [f"CONTENT: {doc}" for doc in reranked_contents]
+        safe_contents = document_guard.filter(reranked_contents)
+        formatted_docs = [
+            f"<retrieved_document index=\"{index}\">\n{document}\n</retrieved_document>"
+            for index, document in enumerate(safe_contents, start=1)
+        ]
 
     return {
         "documents": formatted_docs,
-        "status": f"Found technical context.",
+        "status": "Found technical context.",
         "plan": state["plan"] + ["Context Retrieved"]
     }
