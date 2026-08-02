@@ -1,9 +1,8 @@
 import logfire
 from app.agents.state import AgentState
-from app.config import settings
-from langchain_groq import ChatGroq
+from app.services.llm import get_llm
 
-llm = ChatGroq(api_key=settings.GROQ_API_KEY, model=settings.GROQ_MODEL, temperature=0.1)
+llm = get_llm().bind(temperature=0.1)
 
 
 def generate_node(state: AgentState):
@@ -43,7 +42,7 @@ def generate_node(state: AgentState):
             if len(full_context) + len(doc) < max_context_chars:
                 full_context += doc + "\n\n"
             else:
-                logfire.warning("Context truncated to fit Groq TPM limits.")
+                logfire.warning("Context truncated to fit provider TPM limits.")
                 break
 
         prompt = f"""

@@ -1,5 +1,3 @@
-"""Reduce third-party log noise in the terminal."""
-
 import logging
 
 # Loggers that emit verbose per-request output (NeMo runtime, HTTP clients, etc.).
@@ -9,7 +7,8 @@ _NOISY_LOGGERS = (
     "httpcore",
     "langchain",
     "langchain_core",
-    "langchain_groq",
+    "langchain_openai",
+    "portkey_ai",
     "uvicorn.access",
 )
 

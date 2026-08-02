@@ -26,7 +26,7 @@ def _probe_gemini() -> GoogleGenerativeAIEmbeddings | None:
     try:
         model = _create_gemini_embeddings()
 
-        model.embed_query("probe")
+        model.embed_query("probe")     
 
         logfire.info(
             "Gemini embeddings ready (gemini-embedding-2-preview, 3072 dim)."
