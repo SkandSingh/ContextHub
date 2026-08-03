@@ -4,6 +4,12 @@ import logfire
 
 llm = get_llm()
 
+OFF_TOPIC_RESPONSE = (
+    "I'm ContextHub, a technical AI assistant designed to help with technical "
+    "questions and available context. I can't assist with unrelated requests."
+)
+
+
 def planner_node(state: AgentState):
     """
     The Planner determines if a search is needed based on the ENTIRE conversation.
@@ -28,11 +34,23 @@ def planner_node(state: AgentState):
     {user_message}
     </latest_user_message>
 
-    Task:
-    1. If the latest message is a greeting (hi, hello) or a question that can be answered using ONLY the conversation history above (e.g., "what is my name"), respond with 'CONVERSATIONAL'.
-    2. If it is a technical question about Kubernetes, Intel, or Networking that requires fresh documentation, output a refined search query.
+    Classify the latest user message into exactly one of these outcomes:
 
-    Output ONLY 'CONVERSATIONAL' or a concise search query (maximum 200 characters).
+    - CONVERSATIONAL: greetings, thanks, goodbyes, or follow-up questions that
+      can be answered only from the conversation history. Examples: "Hi",
+      "Thanks", "Goodbye", "What was my previous question?"
+    - OFF_TOPIC: unrelated general requests. Examples: "Tell me a joke",
+      "Recommend a movie", "Write a poem", "Who won yesterday's cricket
+      match?", "What's the weather?", "Who is Virat Kohli?", and "Tell me
+      a pickup line".
+    - TECHNICAL: questions about programming, Kubernetes, networking, AI,
+      Intel, cloud, databases, APIs, or uploaded documents. For this outcome,
+      return a concise search query only. Examples: "Explain Kubernetes
+      Deployments" -> "Kubernetes Deployments overview"; "What does the
+      uploaded document say about database backups?" -> "database backups".
+
+    Do not answer the user. Output ONLY CONVERSATIONAL, OFF_TOPIC, or a concise
+    technical search query (maximum 200 characters).
     """
 
     with logfire.span("-> Planner Decision"):
@@ -51,6 +69,18 @@ def planner_node(state: AgentState):
             "current_query": "CONVERSATIONAL",
             "status": "Handling conversationally (using memory)...",
             "plan": ["Intent: Conversational/Memory", "Retrieval: Skipped"]
+        }
+
+    if decision == "OFF_TOPIC":
+        return {
+            "current_query": "OFF_TOPIC",
+            "final_answer": OFF_TOPIC_RESPONSE,
+            "status": "Off-topic request declined.",
+            "plan": [
+                "Intent: Off-topic",
+                "Retrieval: Skipped",
+                "Responder: Skipped",
+            ],
         }
 
     return {

@@ -21,6 +21,8 @@ def route_planner(state: AgentState):
     """
     if state["current_query"] == "CONVERSATIONAL":
         return "responder"
+    if state["current_query"] == "OFF_TOPIC":
+        return "off_topic"
     return "retriever"
 
 workflow.set_entry_point("planner")
@@ -32,7 +34,8 @@ workflow.add_conditional_edges(
     route_planner,
     {
         "retriever": "retriever",
-        "responder": "responder"
+        "responder": "responder",
+        "off_topic": END,
     }
 )
 

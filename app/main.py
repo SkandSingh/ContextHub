@@ -1,8 +1,7 @@
-from app.logging_config import configure_logging
+from app.logging_config import configure_logfire, configure_logging
 
 configure_logging()
 
-import os
 from typing import Optional
 
 import logfire
@@ -21,7 +20,7 @@ from app.guardrails.limits import HARD_MAX_QUERY_LENGTH
 
 load_dotenv()
 
-logfire.configure(token=os.getenv("LOGFIRE_TOKEN"))
+configure_logfire()
 
 app = FastAPI(title="Enterprise Agentic RAG API")
 
@@ -62,10 +61,12 @@ async def query_validation_exception_handler(
             continue
 
         error_type = error.get("type")
+
         if error_type == "string_too_long":
             return JSONResponse(
                 content=_blocked_query_payload("", "REQUEST_TOO_LONG"),
             )
+
         if error_type in {"string_too_short", "missing"}:
             return JSONResponse(
                 content=_blocked_query_payload("", "INVALID_INPUT"),
@@ -105,13 +106,15 @@ async def query(request: QueryRequest):
             guard_result = await input_guard_manager.evaluate(request.q)
 
             if guard_result.blocked:
+                reason = guard_result.reason or "UNKNOWN"
+
                 logfire.info(
-                    f"Request blocked by guardrail: {guard_result.reason}"
+                    f"Request blocked by guardrail: {reason}"
                 )
 
                 return _blocked_query_payload(
                     request.q,
-                    guard_result.reason,
+                    reason,
                     answer=guard_result.response,
                 )
 

@@ -10,13 +10,14 @@ from qdrant_client import QdrantClient
 from qdrant_client.http import models
 
 from app.config import settings
+from app.logging_config import configure_logfire
 from app.services.retrieval.embeddings import embed_texts, get_embedding_dim
 from app.ingestion.loaders.pdf import parse_pdf
 from app.ingestion.loaders.html import parse_html
 from app.ingestion.loaders.text import parse_text
 from app.ingestion.chunking.splitter import chunk_text
 
-logfire.configure(service_name="entrprise-ingestion-service")
+configure_logfire(service_name="entrprise-ingestion-service")
 
 PROCESSED_DATA_DIR = "processed_data"
 
@@ -51,7 +52,7 @@ def get_qdrant_client():
     try:
         client = QdrantClient(
             url=settings.QDRANT_URL,
-            api_key=settings.QDRANT_API_KEY,
+            api_key=settings.QDRANT_API_KEY.get_secret_value(),
             timeout=10,
         )
         client.get_collections()

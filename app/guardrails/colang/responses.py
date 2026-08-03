@@ -83,7 +83,7 @@ I can help you with:
 • Deployments, pods, and services
 • Cluster configuration and networking
 • Troubleshooting and best practices
-• Explaining concepts from Kubernetes documentation
+• Explaining Kubernetes concepts clearly
 
 Ask me anything about Kubernetes.
 """.strip()

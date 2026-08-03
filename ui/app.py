@@ -3,6 +3,8 @@ import streamlit as st
 import requests
 import time
 import uuid
+from pathlib import Path
+
 import logfire
 from dotenv import load_dotenv
 
@@ -11,17 +13,18 @@ env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env")
 load_dotenv(dotenv_path=env_path)
 
 
-# Initialize Logfire
-try:
-    token = os.getenv("LOGFIRE_TOKEN")
-    if not token:
-        print("ERROR: LOGFIRE_TOKEN is empty or None!")
-    logfire.configure(token=token)
-    LOGFIRE_STATUS = "Connected & Tracing"
-except Exception as e:
-    print(f"Logfire Init Error in UI: {e}")
-    LOGFIRE_STATUS = f"Standby (Error: {e})"
-    
+project_root = Path(__file__).resolve().parent.parent
+logfire_token = os.getenv("LOGFIRE_TOKEN", "").strip()
+logfire_credentials = project_root / ".logfire" / "logfire_credentials.json"
+logfire.configure(
+    send_to_logfire="if-token-present",
+    config_dir=project_root,
+)
+LOGFIRE_STATUS = (
+    "Connected & Tracing"
+    if logfire_token or logfire_credentials.is_file()
+    else "Disabled (no credentials configured)"
+)
 
 
 # --- PAGE CONFIG ---
