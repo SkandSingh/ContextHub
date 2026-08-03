@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Mapping
 from typing import Any
 
@@ -5,6 +6,8 @@ import logfire
 from app.guardrails.input.base import BaseInputGuard
 from app.guardrails.models import GuardrailResult
 from app.guardrails.rails import get_rails
+
+logger = logging.getLogger(__name__)
 
 
 class NeMoGuard(BaseInputGuard):
@@ -28,9 +31,13 @@ class NeMoGuard(BaseInputGuard):
                     options={"rails": ["input"]},
                 )
                 content = self._content_from_response(response)
-            except Exception:
+            except Exception as exc:
                 # A validation outage must not silently become an allow.
                 logfire.exception("NeMo input validation failed; request denied.")
+                logger.exception(
+                    "NeMo input validation failed; request denied.",
+                    exc_info=exc,
+                )
                 return GuardrailResult(blocked=True, reason="GUARDRAIL_UNAVAILABLE")
 
             # With only NeMo input rails enabled, a permitted request is

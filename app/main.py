@@ -2,6 +2,7 @@ from app.logging_config import configure_logfire, configure_logging
 
 configure_logging()
 
+import logging
 from typing import Optional
 
 import logfire
@@ -17,6 +18,8 @@ from app.agents.state import AgentState
 from app.guardrails import InputGuardManager
 from app.guardrails.colang.responses import format_blocked_response
 from app.guardrails.limits import HARD_MAX_QUERY_LENGTH
+
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -155,6 +158,7 @@ async def query(request: QueryRequest):
 
     except Exception:
         logfire.exception("Backend execution failed.")
+        logger.exception("Backend execution failed.")
 
         return {
             "question": request.q,
