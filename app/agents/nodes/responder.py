@@ -4,8 +4,6 @@ import logfire
 from app.agents.state import AgentState
 from app.services.llm import get_llm
 
-llm = get_llm().bind(temperature=0.1)
-
 
 def _strip_document_references(text: str) -> str:
     """
@@ -38,6 +36,8 @@ def generate_node(state: AgentState):
     """
     Synthesizes a response using both Documentation Context AND Conversation History.
     """
+    llm = get_llm().bind(temperature=0.1)
+
     query = state["current_query"]
 
     history_str = ""

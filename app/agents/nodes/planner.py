@@ -2,8 +2,6 @@ from app.agents.state import AgentState
 from app.services.llm import get_llm
 import logfire
 
-llm = get_llm()
-
 OFF_TOPIC_RESPONSE = (
     "I'm ContextHub, a technical AI assistant designed to help with technical "
     "questions and available context. I can't assist with unrelated requests."
@@ -14,6 +12,8 @@ def planner_node(state: AgentState):
     """
     The Planner determines if a search is needed based on the ENTIRE conversation.
     """
+    llm = get_llm()
+
     history = ""
     for msg in state["messages"][:-1]:
         role = "User" if msg["role"] == "user" else "Assistant"

@@ -1,17 +1,21 @@
+from __future__ import annotations
+
 import time
+
 import logfire
-from flashrank import Ranker, RerankRequest
 
 _ranker = None
 
 
 def _get_ranker() -> Ranker:
     """
-    Initializes the FlashRank engine lazily. 
+    Initializes the FlashRank engine lazily.
     FlashRank uses a local ONNX model (ms-marco-MiniLM-L-6-v2) for ultra-fast reranking.
     """
     global _ranker
     if _ranker is None:
+        from flashrank import Ranker
+
         logfire.info("Initializing FlashRank Model (TinyBERT) locally...")
         try:
             _ranker = Ranker(cache_dir="/tmp/flashrank")
@@ -22,7 +26,7 @@ def _get_ranker() -> Ranker:
 
 
 def rerank_documents(query: str, documents: list[str], top_n: int = 5) -> list[str]:
-    
+
     if not documents:
         return []
 
@@ -30,8 +34,10 @@ def rerank_documents(query: str, documents: list[str], top_n: int = 5) -> list[s
     logfire.info(f" [Reranker] Sending {len(documents)} docs to FlashRank Cross-Encoder...")
 
     try:
+        from flashrank import RerankRequest
+
         ranker = _get_ranker()
-        
+
         # FlashRank expects a list of dictionaries with 'id' and 'text'
         passages = [
             {"id": i, "text": doc}
@@ -40,7 +46,7 @@ def rerank_documents(query: str, documents: list[str], top_n: int = 5) -> list[s
 
         request = RerankRequest(query=query, passages=passages)
         results = ranker.rerank(request)
-        
+
         # Results are returned sorted by highest semantic score first
         reranked_docs = []
         for res in results[:top_n]:
@@ -49,7 +55,7 @@ def rerank_documents(query: str, documents: list[str], top_n: int = 5) -> list[s
         duration = time.time() - start_time
         top_score = results[0]['score'] if results else 'N/A'
         logfire.info(f" [Reranker] Done in {duration:.2f}s. Top semantic score: {top_score}")
-        
+
         return reranked_docs
 
     except Exception as e:
