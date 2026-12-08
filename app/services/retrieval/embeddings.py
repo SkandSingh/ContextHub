@@ -43,13 +43,13 @@ def _raise_fallback_unavailable(exc: Exception) -> None:
     logfire.error(
         f"Gemini embeddings unavailable: {exc}. The 768-dim "
         "sentence-transformers fallback is incompatible with the 3072-dim "
-        "Qdrant collection indexed via Gemini, so it will not be loaded. "
+        "Pinecone index indexed via Gemini, so it will not be loaded. "
         "Set a valid GEMINI_API_KEY."
     )
     raise RuntimeError(
         "Gemini embeddings are unavailable and the 768-dim "
         "sentence-transformers fallback was removed because it is "
-        "incompatible with the 3072-dim Qdrant collection. "
+        "incompatible with the 3072-dim Pinecone index. "
         "Set a valid GEMINI_API_KEY."
     ) from exc
 

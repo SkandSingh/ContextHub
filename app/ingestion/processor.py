@@ -6,12 +6,14 @@ import json
 from typing import Optional
 import logfire
 
-from qdrant_client import QdrantClient
-from qdrant_client.http import models
-
 from app.config import settings
 from app.logging_config import configure_logfire
 from app.services.retrieval.embeddings import embed_texts, get_embedding_dim
+from app.services.retrieval.pinecone_service import (
+    clear_pinecone_index,
+    get_index_stats,
+    upsert_vectors,
+)
 from app.ingestion.loaders.pdf import parse_pdf
 from app.ingestion.loaders.html import parse_html
 from app.ingestion.loaders.text import parse_text
@@ -20,9 +22,6 @@ from app.ingestion.chunking.splitter import chunk_text
 configure_logfire(service_name="entrprise-ingestion-service")
 
 PROCESSED_DATA_DIR = "processed_data"
-
-_qdrant_client = None
-
 
 def wipe_processed_output(source_type: Optional[str] = None):
     """Remove previously generated local processed-data output."""
@@ -38,31 +37,6 @@ def wipe_processed_output(source_type: Optional[str] = None):
         logfire.info(f"Cleared local processed data at {PROCESSED_DATA_DIR}.")
 
 
-def get_qdrant_client():
-    """Create a Qdrant client only when the configured server is reachable."""
-    global _qdrant_client
-
-    if _qdrant_client is not None:
-        return _qdrant_client
-
-    if not settings.QDRANT_URL:
-        logfire.warning("QDRANT_CLUSTER_ENDPOINT is not set; skipping vector indexing.")
-        return None
-
-    try:
-        client = QdrantClient(
-            url=settings.QDRANT_URL,
-            api_key=settings.QDRANT_API_KEY.get_secret_value(),
-            timeout=10,
-        )
-        client.get_collections()
-        _qdrant_client = client
-        return _qdrant_client
-
-    except Exception as exc:
-        logfire.warning(f"Qdrant is unavailable ({exc}); skipping vector indexing.")
-        return None
-
 def save_processed_locally(data: dict, source_type: str, filename: str) -> str:
     """Save parsed chunk metadata as JSON in processed_data/<source_type>/."""
     folder = os.path.join(PROCESSED_DATA_DIR, source_type)
@@ -74,7 +48,7 @@ def save_processed_locally(data: dict, source_type: str, filename: str) -> str:
 
 
 def process_file(file_path: str, filename: str, source_type: str):
-    """Parse → chunk → save locally → embed → index in Qdrant."""
+    """Parse → chunk → save locally → embed → index in Pinecone."""
     with logfire.span("Processing File", file=filename, source=source_type):
         try:
             # 1. Extract text based on file extension
@@ -110,14 +84,14 @@ def process_file(file_path: str, filename: str, source_type: str):
             local_path = save_processed_locally(processed_data, source_type, filename)
             logfire.info(f"Saved processed data → {local_path}")
 
-            # 4. Embed and index in Qdrant
+            # 4. Embed and index in Pinecone
             with logfire.span("Vectorizing & Indexing"):
                 embeddings = embed_texts(chunks)
-                points = [
-                    models.PointStruct(
-                        id=str(uuid.uuid4()),
-                        vector=vector,
-                        payload={
+                vectors = [
+                    (
+                        str(uuid.uuid4()),
+                        vector,
+                        {
                             "text": chunk,
                             "source": filename,
                             "source_type": source_type,
@@ -125,19 +99,8 @@ def process_file(file_path: str, filename: str, source_type: str):
                     )
                     for chunk, vector in zip(chunks, embeddings)
                 ]
-
-                qdrant = get_qdrant_client()
-                if qdrant is None:
-                    logfire.info(
-                        f"Skipping Qdrant indexing for {filename}; processed data was saved locally."
-                    )
-                    return
-
-                qdrant.upsert(
-                    collection_name=settings.QDRANT_COLLECTION,
-                    points=points,
-                )
-                logfire.info(f"Indexed {len(points)} points to Qdrant from {filename}.")
+                upsert_vectors(vectors)
+                logfire.info(f"Indexed {len(vectors)} vectors to Pinecone from {filename}.")
 
         except Exception as e:
             logfire.error(f"Failed to process {filename}: {e}")
@@ -155,41 +118,25 @@ def process_directory(dir_path: str, source_type: str):
 def run_universal_ingestion(base_dir: str, explicit_source_type: Optional[str] = None, wipe: bool = False):
     """
     Scan base_dir, map sub-folders to source types, and ingest all documents.
-    Pass --wipe to drop and recreate the Qdrant collection before ingestion.
+    Pass --wipe to clear the configured Pinecone index before ingestion.
     """
     with logfire.span("Universal Ingestion Started", base_directory=base_dir):
-        qdrant = get_qdrant_client()
+        expected_dimension = get_embedding_dim()
+        stats = get_index_stats()
+        if stats.dimension != expected_dimension:
+            raise RuntimeError(
+                "Pinecone index dimension does not match Gemini embeddings. "
+                f"Expected {expected_dimension}, received {stats.dimension}."
+            )
 
         if wipe:
             wipe_processed_output(explicit_source_type)
-
-        # Wipe collection if requested
-        if wipe and qdrant is not None:
-            with logfire.span("Wiping Collection"):
-                if qdrant.collection_exists(settings.QDRANT_COLLECTION):
-                    qdrant.delete_collection(settings.QDRANT_COLLECTION)
-                    logfire.info(f"Collection '{settings.QDRANT_COLLECTION}' deleted.")
-        elif wipe:
-            logfire.warning("--wipe was requested, but Qdrant is unavailable; skipping collection reset.")
-
-        # Recreate collection — dimension resolved at runtime after embedding model probe
-        if qdrant is not None and not qdrant.collection_exists(settings.QDRANT_COLLECTION):
-            dim = get_embedding_dim()
-            qdrant.create_collection(
-                collection_name=settings.QDRANT_COLLECTION,
-                vectors_config=models.VectorParams(
-                    size=dim,
-                    distance=models.Distance.COSINE,
-                ),
-            )
-            logfire.info(
-                f"Created collection '{settings.QDRANT_COLLECTION}' "
-                f"({dim}-dim, Cosine)."
-            )
-        elif qdrant is None:
-            logfire.warning(
-                "Qdrant connection not available; continuing with local processed-data output only."
-            )
+            with logfire.span("Clearing Pinecone Index"):
+                clear_pinecone_index()
+                logfire.info(
+                    f"Cleared all vectors from Pinecone index "
+                    f"'{settings.PINECONE_INDEX_NAME}'."
+                )
 
         # Route to sub-folders or treat the whole dir as one source
         subdirs = [

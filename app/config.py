@@ -5,9 +5,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     GEMINI_API_KEY: SecretStr
 
-    QDRANT_URL: str
-    QDRANT_API_KEY: SecretStr
-    QDRANT_COLLECTION: str = "ContextHUB_RAG"
+    PINECONE_API_KEY: SecretStr
+    PINECONE_INDEX_NAME: str = "contexthub"
+    PINECONE_INDEX_HOST: str
 
     PORTKEY_API_KEY: SecretStr
     PORTKEY_BASE_URL: str

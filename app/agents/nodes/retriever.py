@@ -1,6 +1,6 @@
 import logfire
 from app.agents.state import AgentState
-from app.services.retrieval.qdrant_service import search_enterprise_knowledge
+from app.services.retrieval.pinecone_service import search_enterprise_knowledge
 from app.services.retrieval.ranking_service import rerank_documents
 from app.guardrails.retrieval import RetrievedDocumentGuard
 
@@ -13,9 +13,9 @@ def retrieve_node(state: AgentState):
     query = state["current_query"]
 
     with logfire.span("Knowledge Retrieval"):
-        logfire.info(f"Searching Qdrant for: {query}")
+        logfire.info(f"Searching Pinecone for: {query}")
         raw_results = search_enterprise_knowledge(query, limit=15)
-        logfire.info(f"Retrieved {len(raw_results)} candidates from Vector DB")
+        logfire.info(f"Retrieved {len(raw_results)} candidates from vector database")
 
         doc_contents = [doc['content'] for doc in raw_results]
 
