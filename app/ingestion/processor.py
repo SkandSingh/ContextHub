@@ -3,7 +3,8 @@ import sys
 import shutil
 import uuid
 import json
-from typing import Optional
+from pathlib import Path
+from typing import Any, Optional
 import logfire
 
 from app.config import settings
@@ -14,10 +15,8 @@ from app.services.retrieval.pinecone_service import (
     get_index_stats,
     upsert_vectors,
 )
-from app.ingestion.loaders.pdf import parse_pdf
-from app.ingestion.loaders.html import parse_html
-from app.ingestion.loaders.text import parse_text
 from app.ingestion.chunking.splitter import chunk_text
+from app.ingestion.structured import ExtractedTable, extract_document
 
 configure_logfire(service_name="entrprise-ingestion-service")
 
@@ -47,57 +46,118 @@ def save_processed_locally(data: dict, source_type: str, filename: str) -> str:
     return dest
 
 
-def process_file(file_path: str, filename: str, source_type: str):
+def _normalise_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
+    """Keep Pinecone metadata limited to its supported JSON scalar/list values."""
+    return {
+        key: value
+        for key, value in metadata.items()
+        if value is not None and isinstance(value, (str, int, float, bool, list))
+    }
+
+
+def _build_chunk_records(
+    text: str,
+    tables: list[ExtractedTable],
+    filename: str,
+    source_type: str,
+    document_metadata: dict[str, Any],
+) -> list[dict[str, Any]]:
+    common_metadata = _normalise_metadata(
+        {
+            "source": filename,
+            "source_type": source_type,
+            "topic": document_metadata.get("topic", "general"),
+            "title": document_metadata.get("title", Path(filename).stem),
+            "source_url": document_metadata.get("source_url"),
+            "publisher": document_metadata.get("publisher"),
+            "document_type": document_metadata.get("document_type"),
+            "tags": document_metadata.get("tags", []),
+        }
+    )
+    records: list[dict[str, Any]] = []
+    for chunk_index, chunk in enumerate(chunk_text(text), start=1):
+        records.append(
+            {
+                "text": chunk,
+                "metadata": {
+                    **common_metadata,
+                    "content_type": "text",
+                    "chunk_index": chunk_index,
+                },
+            }
+        )
+
+    for table in tables:
+        for chunk_index, chunk in enumerate(chunk_text(table.text), start=1):
+            records.append(
+                {
+                    "text": chunk,
+                    "metadata": _normalise_metadata(
+                        {
+                            **common_metadata,
+                            "content_type": "table",
+                            "table_index": table.table_index,
+                            "table_chunk_index": chunk_index,
+                            "table_row_count": table.row_count,
+                            "table_column_count": table.column_count,
+                            "page_number": table.page_number,
+                        }
+                    ),
+                }
+            )
+    return records
+
+
+def process_file(
+    file_path: str,
+    filename: str,
+    source_type: str,
+    document_metadata: Optional[dict[str, Any]] = None,
+):
     """Parse → chunk → save locally → embed → index in Pinecone."""
     with logfire.span("Processing File", file=filename, source=source_type):
         try:
-            # 1. Extract text based on file extension
-            ext = filename.lower().rsplit(".", 1)[-1]
-            if ext == "pdf":
-                full_text = parse_pdf(file_path)
-            elif ext in ("html", "htm"):
-                full_text = parse_html(file_path)
-            elif ext == "txt":
-                full_text = parse_text(file_path)
-            elif ext in ("docx", "pptx"):
-                from app.ingestion.loaders.office import parse_office
-                full_text = parse_office(file_path)
-            else:
-                logfire.warning(f"Skipping unsupported file type: {filename}")
-                return
+            # 1. Extract text and any tables as independently searchable content.
+            extracted = extract_document(file_path)
+            full_text = extracted.text
 
             if not full_text or not full_text.strip():
                 logfire.warning(f"No text extracted from {filename} — skipping.")
                 return
 
-            # 2. Chunk text
-            chunks = chunk_text(full_text)
-            if not chunks:
+            # 2. Create text/table chunks with source provenance and content metadata.
+            records = _build_chunk_records(
+                full_text,
+                extracted.tables,
+                filename,
+                source_type,
+                document_metadata or {},
+            )
+            if not records:
                 return
 
             # 3. Save processed metadata locally
             processed_data = {
                 "filename": filename,
                 "source_type": source_type,
-                "chunks": chunks,
+                "chunks": records,
             }
             local_path = save_processed_locally(processed_data, source_type, filename)
             logfire.info(f"Saved processed data → {local_path}")
 
             # 4. Embed and index in Pinecone
             with logfire.span("Vectorizing & Indexing"):
-                embeddings = embed_texts(chunks)
+                embeddings = embed_texts([record["text"] for record in records])
                 vectors = [
                     (
                         str(uuid.uuid4()),
                         vector,
                         {
-                            "text": chunk,
-                            "source": filename,
-                            "source_type": source_type,
+                            "text": record["text"],
+                            **record["metadata"],
                         },
                     )
-                    for chunk, vector in zip(chunks, embeddings)
+                    for record, vector in zip(records, embeddings)
                 ]
                 upsert_vectors(vectors)
                 logfire.info(f"Indexed {len(vectors)} vectors to Pinecone from {filename}.")
@@ -106,13 +166,33 @@ def process_file(file_path: str, filename: str, source_type: str):
             logfire.error(f"Failed to process {filename}: {e}")
 
 
+def _load_source_manifest(dir_path: str) -> dict[str, dict[str, Any]]:
+    manifest_path = Path(dir_path) / "sources.json"
+    if not manifest_path.is_file():
+        return {}
+    with manifest_path.open(encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    return manifest.get("documents", {})
+
+
 def process_directory(dir_path: str, source_type: str):
     """Process every file in a directory."""
     with logfire.span("Scanning Directory", path=dir_path, source=source_type):
-        files = [f for f in os.listdir(dir_path) if os.path.isfile(os.path.join(dir_path, f))]
+        manifest = _load_source_manifest(dir_path)
+        supported_extensions = {".pdf", ".html", ".htm", ".txt", ".docx", ".pptx"}
+        files = [
+            filename for filename in os.listdir(dir_path)
+            if Path(filename).suffix.lower() in supported_extensions
+            and os.path.isfile(os.path.join(dir_path, filename))
+        ]
         logfire.info(f"Found {len(files)} files in {dir_path}.")
         for filename in files:
-            process_file(os.path.join(dir_path, filename), filename, source_type)
+            process_file(
+                os.path.join(dir_path, filename),
+                filename,
+                source_type,
+                manifest.get(filename, {}),
+            )
 
 
 def run_universal_ingestion(base_dir: str, explicit_source_type: Optional[str] = None, wipe: bool = False):

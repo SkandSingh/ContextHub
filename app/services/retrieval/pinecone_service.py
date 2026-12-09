@@ -10,6 +10,8 @@ from pinecone.errors.exceptions import NotFoundError
 from app.config import settings
 from app.services.retrieval.embeddings import embed_query
 
+UPSERT_BATCH_SIZE = 50
+
 
 @lru_cache(maxsize=1)
 def get_pinecone_client() -> Pinecone:
@@ -37,10 +39,12 @@ def get_index_stats() -> Any:
     return get_pinecone_index().describe_index_stats()
 
 
-def upsert_vectors(vectors: list[tuple[str, list[float], dict[str, str]]]) -> None:
+def upsert_vectors(vectors: list[tuple[str, list[float], dict[str, Any]]]) -> None:
     """Upsert externally generated Gemini embeddings and their document metadata."""
-    if vectors:
-        get_pinecone_index().upsert(vectors=vectors)
+    for start in range(0, len(vectors), UPSERT_BATCH_SIZE):
+        get_pinecone_index().upsert(
+            vectors=vectors[start : start + UPSERT_BATCH_SIZE]
+        )
 
 
 def search_enterprise_knowledge(query: str, limit: int = 8) -> list[dict[str, Any]]:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import time
 from typing import TYPE_CHECKING
 
@@ -15,6 +16,21 @@ _GEMINI_DIM = 3072
 
 _active_model: GoogleGenerativeAIEmbeddings | None = None
 _model_type: str | None = None
+
+
+def _rate_limit_delay(error: Exception, attempt: int) -> int:
+    """Honor Gemini's requested retry window when it is included in an error."""
+    message = str(error)
+    retry_after = re.search(r"retry_delay\s*\{\s*seconds:\s*(\d+)", message)
+    if retry_after:
+        return max(2 ** attempt, int(retry_after.group(1)) + 1)
+    return 2 ** attempt
+
+
+def _is_long_quota_exhaustion(error: Exception) -> bool:
+    """Avoid sleeping for hours when a daily quota has been exhausted."""
+    message = str(error).lower()
+    return "per day limit exceeded" in message or "requestsperday" in message
 
 
 def _create_gemini_embeddings() -> GoogleGenerativeAIEmbeddings:
@@ -76,7 +92,7 @@ def get_embedding_dim() -> int:
 def _embed_batch(batch: list[str]) -> list[list[float]]:
     _init()
 
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             return _active_model.embed_documents(batch)
 
@@ -93,12 +109,19 @@ def _embed_batch(batch: list[str]) -> list[list[float]]:
                 )
             )
 
-            if is_rate_limit and attempt < 3:
-                wait = 2 ** attempt
+            if is_rate_limit and attempt < 5:
+                if _is_long_quota_exhaustion(e):
+                    logfire.error(
+                        "Gemini's daily embedding quota is exhausted. "
+                        "Retry after the provider's quota reset or increase the quota."
+                    )
+                    raise
+
+                wait = _rate_limit_delay(e, attempt)
 
                 logfire.warning(
                     f"Gemini rate limit hit. Retrying in {wait}s "
-                    f"(attempt {attempt + 1}/4)."
+                    f"(attempt {attempt + 1}/6)."
                 )
 
                 time.sleep(wait)
@@ -108,7 +131,7 @@ def _embed_batch(batch: list[str]) -> list[list[float]]:
                 raise
 
     raise RuntimeError(
-        "Gemini rate limit persisted after 4 attempts."
+        "Gemini rate limit persisted after 6 attempts."
     )
 
 
