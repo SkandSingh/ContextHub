@@ -12,7 +12,6 @@ _NOISY_LOGGERS = (
     "langchain",
     "langchain_core",
     "langchain_openai",
-    "portkey_ai",
     "uvicorn.access",
 )
 
