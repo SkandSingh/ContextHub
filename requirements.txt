@@ -19,3 +19,7 @@ logfire==4.39.0
 
 pypdf==6.14.2
 beautifulsoup4==4.15.0
+
+# Offline/CLI RAG evaluation. This is not imported by the FastAPI service.
+ragas==0.4.4
+instructor[google-genai]==1.17.0

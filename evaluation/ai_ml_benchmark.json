@@ -1,0 +1,62 @@
+{
+  "name": "contexthub-ai-ml-v1",
+  "description": "A small, manually curated benchmark grounded in the AI/ML sources currently ingested in ContextHub.",
+  "samples": [
+    {
+      "id": "classification-precision-recall",
+      "category": "model-evaluation",
+      "question": "Explain the difference between precision and recall in binary classification.",
+      "reference": "Precision is the fraction of predicted positive examples that are truly positive. Recall is the fraction of actual positive examples that the classifier identifies as positive. Precision focuses on false positives, while recall focuses on false negatives.",
+      "expected_sources": ["sklearn_model_evaluation.html"]
+    },
+    {
+      "id": "classification-roc-auc",
+      "category": "model-evaluation",
+      "question": "What does ROC AUC measure?",
+      "reference": "An ROC curve shows the trade-off between true-positive rate and false-positive rate across classification thresholds. ROC AUC is the area under that curve and summarizes how well a classifier ranks positive examples above negative ones across thresholds.",
+      "expected_sources": ["sklearn_model_evaluation.html"]
+    },
+    {
+      "id": "bert-pretraining",
+      "category": "language-models",
+      "question": "How are BERT pretrained representations used for downstream tasks?",
+      "reference": "BERT is first pretrained with bidirectional language-model objectives, including masked language modeling and next-sentence prediction in the original paper. For a downstream task, an output layer is added and the pretrained model is fine-tuned end to end on labelled task data.",
+      "expected_sources": ["bert_pretraining.pdf"]
+    },
+    {
+      "id": "transformer-architecture",
+      "category": "deep-learning-architectures",
+      "question": "What architectural components make up the Transformer?",
+      "reference": "The original Transformer is an encoder-decoder architecture built from stacked layers. Its main building blocks are multi-head attention, position-wise feed-forward networks, residual connections, layer normalization, and positional encodings to represent token order.",
+      "expected_sources": ["attention_is_all_you_need.pdf"]
+    },
+    {
+      "id": "vision-transformer",
+      "category": "computer-vision",
+      "question": "How does the Vision Transformer encode an image?",
+      "reference": "A Vision Transformer splits an image into fixed-size patches, linearly embeds the flattened patches, adds positional embeddings and a learnable class token, then processes the sequence with a Transformer encoder. The class token representation is used for classification.",
+      "expected_sources": ["vision_transformer.pdf"]
+    },
+    {
+      "id": "nist-ai-rmf-functions",
+      "category": "responsible-ai",
+      "question": "What are the GOVERN, MAP, MEASURE, and MANAGE functions in the NIST AI Risk Management Framework?",
+      "reference": "The NIST AI RMF organizes AI risk management around four functions: GOVERN, MAP, MEASURE, and MANAGE. GOVERN establishes organizational policies and culture, MAP frames context and risks, MEASURE analyzes and tracks risks, and MANAGE prioritizes and acts on them.",
+      "expected_sources": ["nist_ai_rmf_1_0.pdf"]
+    },
+    {
+      "id": "nist-genai-risks",
+      "category": "responsible-ai",
+      "question": "What risks does the NIST Generative AI Profile identify?",
+      "reference": "The NIST Generative AI Profile identifies risks that include confabulation, harmful content, data privacy concerns, information integrity problems, and information-security risks. It connects these risks to actions that organizations can use with the AI RMF.",
+      "expected_sources": ["nist_generative_ai_profile.pdf"]
+    },
+    {
+      "id": "ml-fairness",
+      "category": "responsible-ai",
+      "question": "What should teams consider when evaluating fairness in machine learning?",
+      "reference": "Teams should identify the affected groups and possible harms, select fairness criteria that fit the application context, and evaluate outcomes across relevant slices of the population. Fairness is context dependent, and different fairness metrics can involve trade-offs.",
+      "expected_sources": ["google_ml_fairness.html"]
+    }
+  ]
+}

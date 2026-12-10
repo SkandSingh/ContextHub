@@ -1,0 +1,410 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-09T18:59:35.708490+00:00",
+  "dataset": "contexthub-ai-ml-v1",
+  "sample_count": 8,
+  "ragas_enabled": true,
+  "summary": {
+    "vector_retrieval_at_5": {
+      "hit_rate_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "mean_latency_seconds": 2.2303,
+      "p95_latency_seconds": 2.7947
+    },
+    "end_to_end": {
+      "mean_latency_seconds": 6.1957,
+      "p95_latency_seconds": 11.7684
+    },
+    "ragas": {
+      "faithfulness": 0.9821,
+      "context_precision": 0.3208,
+      "context_recall": 0.7083
+    }
+  },
+  "records": [
+    {
+      "id": "classification-precision-recall",
+      "category": "model-evaluation",
+      "question": "Explain the difference between precision and recall in binary classification.",
+      "expected_sources": [
+        "sklearn_model_evaluation.html"
+      ],
+      "vector_retrieval": {
+        "hit_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "latency_seconds": 3.0897121250163764,
+        "retrieved_sources": [
+          {
+            "rank": 1,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.723785
+          },
+          {
+            "rank": 2,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.701467
+          },
+          {
+            "rank": 3,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.700915
+          },
+          {
+            "rank": 4,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.697409
+          },
+          {
+            "rank": 5,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.680775
+          }
+        ]
+      },
+      "answer": "In binary classification, the terms \"positive\" and \"negative\" refer to the classifier\u2019s prediction, while \"true\" and \"false\" indicate whether that prediction corresponds to the external judgment (observation). Based on these definitions: * **Precision** is defined as: $$\\text{precision} = \\frac{\\text{tp}}{\\text{tp} + \\text{fp}}$$ where `tp` is true positive (a correct result) and `fp` is false positive (an unexpected result). * **Recall** (sometimes called sensitivity) is defined as: $$\\text{recall} = \\frac{\\text{tp}}{\\text{tp} + \\text{fn}}$$ where `tp` is true positive and `fn` is false negative (a missing result). Both precision and recall are considered equally important.",
+      "retrieved_context_count": 5,
+      "end_to_end_latency_seconds": 4.2863,
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_precision": 0.2,
+        "context_recall": 1.0
+      }
+    },
+    {
+      "id": "classification-roc-auc",
+      "category": "model-evaluation",
+      "question": "What does ROC AUC measure?",
+      "expected_sources": [
+        "sklearn_model_evaluation.html"
+      ],
+      "vector_retrieval": {
+        "hit_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "latency_seconds": 2.2468769999977667,
+        "retrieved_sources": [
+          {
+            "rank": 1,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.726925
+          },
+          {
+            "rank": 2,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.694285
+          },
+          {
+            "rank": 3,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.687749
+          },
+          {
+            "rank": 4,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.6851
+          },
+          {
+            "rank": 5,
+            "source": "sklearn_model_evaluation.html",
+            "score": 0.68441
+          }
+        ]
+      },
+      "answer": "ROC AUC measures the Area Under the Receiver Operating Characteristic Curve, computed from prediction scores to summarize the information from the ROC curve into a single number.",
+      "retrieved_context_count": 5,
+      "end_to_end_latency_seconds": 5.5298,
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_precision": 1.0,
+        "context_recall": 0.5
+      }
+    },
+    {
+      "id": "bert-pretraining",
+      "category": "language-models",
+      "question": "How are BERT pretrained representations used for downstream tasks?",
+      "expected_sources": [
+        "bert_pretraining.pdf"
+      ],
+      "vector_retrieval": {
+        "hit_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "latency_seconds": 2.1403948339866474,
+        "retrieved_sources": [
+          {
+            "rank": 1,
+            "source": "bert_pretraining.pdf",
+            "score": 0.783661
+          },
+          {
+            "rank": 2,
+            "source": "bert_pretraining.pdf",
+            "score": 0.774774
+          },
+          {
+            "rank": 3,
+            "source": "bert_pretraining.pdf",
+            "score": 0.773862
+          },
+          {
+            "rank": 4,
+            "source": "bert_pretraining.pdf",
+            "score": 0.773517
+          },
+          {
+            "rank": 5,
+            "source": "bert_pretraining.pdf",
+            "score": 0.77079
+          }
+        ]
+      },
+      "answer": "BERT pre-trained representations are utilized for downstream tasks through a fine-tuning approach. In this process: 1. The model is first initialized using the pre-trained parameters.\n2. A simple classification layer (or task-specific output layer) is added to the pre-trained model.\n3. All parameters are jointly fine-tuned using labeled data from the downstream tasks, meaning each downstream task has its own separate fine-tuned model initialized from the same pre-trained parameters. Alternatively, a feature-based approach can be used, where the model is kept fixed to extract features or representations.",
+      "retrieved_context_count": 5,
+      "end_to_end_latency_seconds": 4.1226,
+      "ragas": {
+        "faithfulness": 0.8571,
+        "context_precision": 0.3667,
+        "context_recall": 1.0
+      }
+    },
+    {
+      "id": "transformer-architecture",
+      "category": "deep-learning-architectures",
+      "question": "What architectural components make up the Transformer?",
+      "expected_sources": [
+        "attention_is_all_you_need.pdf"
+      ],
+      "vector_retrieval": {
+        "hit_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "latency_seconds": 2.0271403749939054,
+        "retrieved_sources": [
+          {
+            "rank": 1,
+            "source": "attention_is_all_you_need.pdf",
+            "score": 0.730674
+          },
+          {
+            "rank": 2,
+            "source": "attention_is_all_you_need.pdf",
+            "score": 0.723775
+          },
+          {
+            "rank": 3,
+            "source": "attention_is_all_you_need.pdf",
+            "score": 0.723593
+          },
+          {
+            "rank": 4,
+            "source": "attention_is_all_you_need.pdf",
+            "score": 0.709179
+          },
+          {
+            "rank": 5,
+            "source": "attention_is_all_you_need.pdf",
+            "score": 0.708748
+          }
+        ]
+      },
+      "answer": "The Transformer follows an encoder-decoder structure. Both the encoder and decoder are composed of stacked layers that use multi-headed self-attention (or stacked self-attention) and point-wise, fully connected layers, replacing recurrent or convolutional layers.",
+      "retrieved_context_count": 5,
+      "end_to_end_latency_seconds": 10.3964,
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_precision": 0.0,
+        "context_recall": 0.6667
+      }
+    },
+    {
+      "id": "vision-transformer",
+      "category": "computer-vision",
+      "question": "How does the Vision Transformer encode an image?",
+      "expected_sources": [
+        "vision_transformer.pdf"
+      ],
+      "vector_retrieval": {
+        "hit_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "latency_seconds": 2.1061678749974817,
+        "retrieved_sources": [
+          {
+            "rank": 1,
+            "source": "vision_transformer.pdf",
+            "score": 0.76535
+          },
+          {
+            "rank": 2,
+            "source": "vision_transformer.pdf",
+            "score": 0.75224
+          },
+          {
+            "rank": 3,
+            "source": "vision_transformer.pdf",
+            "score": 0.731749
+          },
+          {
+            "rank": 4,
+            "source": "vision_transformer.pdf",
+            "score": 0.724968
+          },
+          {
+            "rank": 5,
+            "source": "vision_transformer.pdf",
+            "score": 0.713103
+          }
+        ]
+      },
+      "answer": "To encode an image, the Vision Transformer processes it through the following steps: 1. **Patch Extraction and Reshaping:** An image $x \\in \\mathbb{R}^{H \\times W \\times C}$ is reshaped into a sequence of flattened 2D patches $x_p \\in \\mathbb{R}^{N \\times (P^2 \\cdot C)}$, where $(H, W)$ is the original image resolution, $C$ is the number of channels, $(P, P)$ is the resolution of each image patch, and $N = HW/P^2$ is the resulting number of patches (representing the effective input sequence length).\n2. **Linear Projection:** The flattened patches are mapped to a constant latent vector size $D$ using a trainable linear projection to create patch embeddings.\n3. **Classification Token:** A learnable embedding (similar to BERT's `[class]` token) is prepended to the sequence of embedded patches. Its state at the output of the Transformer encoder serves as the image representation.\n4. **Position Embeddings:** Standard learnable 1D position embeddings are added to the patch embeddings to retain positional information. 5. **Transformer Encoder:** The resulting sequence of embedding vectors is fed into a Transformer encoder, which consists of alternating layers of multiheaded self-attention and MLP blocks, with layernorm applied before every block and residual connections after every block.",
+      "retrieved_context_count": 5,
+      "end_to_end_latency_seconds": 12.5071,
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      }
+    },
+    {
+      "id": "nist-ai-rmf-functions",
+      "category": "responsible-ai",
+      "question": "What are the GOVERN, MAP, MEASURE, and MANAGE functions in the NIST AI Risk Management Framework?",
+      "expected_sources": [
+        "nist_ai_rmf_1_0.pdf"
+      ],
+      "vector_retrieval": {
+        "hit_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "latency_seconds": 2.029744458006462,
+        "retrieved_sources": [
+          {
+            "rank": 1,
+            "source": "nist_ai_rmf_1_0.pdf",
+            "score": 0.791307
+          },
+          {
+            "rank": 2,
+            "source": "nist_ai_rmf_1_0.pdf",
+            "score": 0.789407
+          },
+          {
+            "rank": 3,
+            "source": "nist_ai_rmf_1_0.pdf",
+            "score": 0.784495
+          },
+          {
+            "rank": 4,
+            "source": "nist_ai_rmf_1_0.pdf",
+            "score": 0.774034
+          },
+          {
+            "rank": 5,
+            "source": "nist_ai_rmf_1_0.pdf",
+            "score": 0.773527
+          }
+        ]
+      },
+      "answer": "The Core of the framework is composed of four specific functions\u2014GOVERN, MAP, MEASURE, and MANAGE\u2014which organize AI risk management activities at their highest level to help organizations address the risks of AI systems in practice. The functions are structured as follows: * **GOVERN:** Designed as a cross-cutting function to inform and be infused throughout the other three functions, applying to all stages of an organization's AI risk management processes and procedures. It utilizes policies and procedures to assist in AI risk management efforts.\n* **MAP:** Establishes and understands context, including intended purposes, potentially beneficial uses, context-specific laws, norms, expectations, and prospective deployment settings. It involves documenting assumptions, limitations, impacts, and interdisciplinary AI actors across the development or product AI lifecycle.\n* **MEASURE:** Bolsters AI risk management efforts and increases transparency and accountability through processes for assessing emergent risks and mechanisms for continual improvement.\n* **MANAGE:** Focuses on prioritizing risk, regular monitoring, and improvement. It involves ensuring that AI risks (based on assessments and analytical outputs from the MAP and MEASURE functions) are prioritized, responded to, and managed. This includes determining whether an AI system achieves its intended purposes and objectives, prioritizing risk treatment based on impact, likelihood, and available resources, and developing responses for high-priority risks. These four high-level functions are further broken down into categories and subcategories that provide outcomes and actions for managing AI risks and responsibly developing trustworthy AI systems.",
+      "retrieved_context_count": 5,
+      "end_to_end_latency_seconds": 6.0225,
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_precision": 0.0,
+        "context_recall": 1.0
+      }
+    },
+    {
+      "id": "nist-genai-risks",
+      "category": "responsible-ai",
+      "question": "What risks does the NIST Generative AI Profile identify?",
+      "expected_sources": [
+        "nist_generative_ai_profile.pdf"
+      ],
+      "vector_retrieval": {
+        "hit_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "latency_seconds": 2.1956079590017907,
+        "retrieved_sources": [
+          {
+            "rank": 1,
+            "source": "nist_generative_ai_profile.pdf",
+            "score": 0.810838
+          },
+          {
+            "rank": 2,
+            "source": "nist_generative_ai_profile.pdf",
+            "score": 0.80657
+          },
+          {
+            "rank": 3,
+            "source": "nist_generative_ai_profile.pdf",
+            "score": 0.799112
+          },
+          {
+            "rank": 4,
+            "source": "nist_generative_ai_profile.pdf",
+            "score": 0.776287
+          },
+          {
+            "rank": 5,
+            "source": "nist_ai_rmf_1_0.pdf",
+            "score": 0.775198
+          }
+        ]
+      },
+      "answer": "The provided context defines risks that are novel to or exacerbated by the use of Generative AI (GAI), noting that GAI opportunities, risks, and long-term performance characteristics are typically less well-understood than non-generative AI tools and can produce varied outputs in multiple modalities across a broader set of user interfaces. However, the provided text does not contain a specific itemized list of the individual risks identified by the profile.",
+      "retrieved_context_count": 5,
+      "end_to_end_latency_seconds": 2.5386,
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_precision": 0.0,
+        "context_recall": 0.5
+      }
+    },
+    {
+      "id": "ml-fairness",
+      "category": "responsible-ai",
+      "question": "What should teams consider when evaluating fairness in machine learning?",
+      "expected_sources": [
+        "google_ml_fairness.html"
+      ],
+      "vector_retrieval": {
+        "hit_at_5": 1.0,
+        "mrr_at_5": 1.0,
+        "latency_seconds": 2.0064469590142835,
+        "retrieved_sources": [
+          {
+            "rank": 1,
+            "source": "google_ml_fairness.html",
+            "score": 0.765651
+          },
+          {
+            "rank": 2,
+            "source": "google_ml_fairness.html",
+            "score": 0.731525
+          },
+          {
+            "rank": 3,
+            "source": "nist_generative_ai_profile.pdf",
+            "score": 0.723823
+          },
+          {
+            "rank": 4,
+            "source": "nist_generative_ai_profile.pdf",
+            "score": 0.715956
+          },
+          {
+            "rank": 5,
+            "source": "nist_ai_rmf_1_0.pdf",
+            "score": 0.705136
+          }
+        ]
+      },
+      "answer": "When evaluating fairness in machine learning, teams should consider the following points: * Evaluating a model responsibly requires going beyond calculating overall loss metrics. * It is critical to audit training data and evaluate predictions for bias before putting a model into production.\n* Teams should proactively explore data to identify sources of bias before training a model.\n* Standards of fairness can be complex and difficult to define because perceptions of fairness differ among cultures and may shift depending on the application.\n* Systems in which harmful biases are mitigated are not necessarily fair. For example, systems with predictions that are somewhat balanced across demographic groups may still be inaccessible to individuals with disabilities, be affected by the digital divide, or exacerbate existing disparities or systemic biases.",
+      "retrieved_context_count": 5,
+      "end_to_end_latency_seconds": 4.1622,
+      "ragas": {
+        "faithfulness": 1.0,
+        "context_precision": 0.0,
+        "context_recall": 0.0
+      }
+    }
+  ]
+}
