@@ -1,11 +1,60 @@
+import logfire
+
 from app.agents.state import AgentState
 from app.services.llm import get_llm
-import logfire
 
 OFF_TOPIC_RESPONSE = (
     "I'm ContextHub, a technical AI assistant designed to help with technical "
     "questions and available context. I can't assist with unrelated requests."
 )
+
+GREETING_RESPONSE = (
+    "I'm ContextHub, an AI/ML assistant that answers questions using the "
+    "available AI/ML knowledge base and uploaded documents."
+)
+
+CAPABILITY_RESPONSE = (
+    "I can help with the AI/ML knowledge currently available in ContextHub, "
+    "including Transformers, BERT, Vision Transformers, model evaluation, "
+    "fairness, and NIST AI risk guidance. I can also answer questions about "
+    "uploaded documents after they are ingested."
+)
+
+_DIRECT_CONVERSATION_RESPONSES = {
+    "hi": GREETING_RESPONSE,
+    "hello": GREETING_RESPONSE,
+    "hey": GREETING_RESPONSE,
+    "good morning": GREETING_RESPONSE,
+    "good afternoon": GREETING_RESPONSE,
+    "good evening": GREETING_RESPONSE,
+    "who are you": GREETING_RESPONSE,
+    "hello who are you": GREETING_RESPONSE,
+    "hi who are you": GREETING_RESPONSE,
+    "hey who are you": GREETING_RESPONSE,
+    "what are you": GREETING_RESPONSE,
+    "what type of questions can you answer": CAPABILITY_RESPONSE,
+    "what questions can you answer": CAPABILITY_RESPONSE,
+    "what can you help with": CAPABILITY_RESPONSE,
+    "how can you help me": CAPABILITY_RESPONSE,
+    "what do you do": CAPABILITY_RESPONSE,
+    "what all you can do": CAPABILITY_RESPONSE,
+    "what all can you do": CAPABILITY_RESPONSE,
+    "what all do you do": CAPABILITY_RESPONSE,
+    "thanks": "You're welcome.",
+    "thank you": "You're welcome.",
+    "thx": "You're welcome.",
+    "bye": "Goodbye.",
+    "goodbye": "Goodbye.",
+    "see you": "Goodbye.",
+}
+
+
+def get_direct_conversation_response(message: str) -> str | None:
+    """Return a safe, instant reply for exact lightweight conversation intents."""
+    normalized = " ".join(
+        message.casefold().replace(",", " ").strip().rstrip("?!.").split()
+    )
+    return _DIRECT_CONVERSATION_RESPONSES.get(normalized)
 
 
 def planner_node(state: AgentState):
@@ -20,6 +69,18 @@ def planner_node(state: AgentState):
         history += f"{role}: {msg['content']}\n"
 
     user_message = state["messages"][-1]["content"] if state["messages"] else ""
+
+    if direct_response := get_direct_conversation_response(user_message):
+        return {
+            "current_query": "CONVERSATIONAL",
+            "final_answer": direct_response,
+            "status": "Handled as a predefined technical-assistant response.",
+            "plan": [
+                "Intent: Conversational",
+                "Retrieval: Skipped",
+                "LLM: Skipped",
+            ],
+        }
 
     prompt = f"""
     You are an intelligent Assistant Planner. Analyze the data between the

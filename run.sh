@@ -14,6 +14,17 @@ if [[ ! -x "$PYTHON" ]]; then
   exit 1
 fi
 
+ensure_port_is_free() {
+  local port="$1"
+  local service_name="$2"
+
+  if command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null; then
+    echo "$service_name cannot start because port $port is already in use."
+    echo "Stop the process using that port, then run ./run.sh again."
+    exit 1
+  fi
+}
+
 cleanup() {
   if [[ -n "${BACKEND_PID:-}" ]] && kill -0 "$BACKEND_PID" 2>/dev/null; then
     kill "$BACKEND_PID" 2>/dev/null || true
@@ -24,12 +35,15 @@ cleanup() {
 cd "$PROJECT_ROOT"
 trap cleanup EXIT INT TERM
 
+ensure_port_is_free 8000 "ContextHub backend"
+ensure_port_is_free 8501 "ContextHub frontend"
+
 echo "Starting ContextHub backend at $BACKEND_URL..."
 "$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
 BACKEND_PID=$!
 
 for _ in {1..30}; do
-  if curl --fail --silent --show-error "$BACKEND_URL/" >/dev/null; then
+  if curl --fail --silent "$BACKEND_URL/" >/dev/null; then
     echo "Backend is ready."
     break
   fi

@@ -14,6 +14,7 @@ from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field
 
 from app.agents.graph import rag_agent
+from app.agents.nodes.planner import get_direct_conversation_response
 from app.agents.state import AgentState
 from app.guardrails import InputGuardManager
 from app.guardrails.colang.responses import format_blocked_response
@@ -102,6 +103,20 @@ def get_graph_image():
 @app.post("/query")
 async def query(request: QueryRequest):
     thread_id = request.thread_id or "default_user"
+
+    direct_response = get_direct_conversation_response(request.q)
+    if direct_response:
+        return {
+            "question": request.q,
+            "answer": direct_response,
+            "thought_process": [
+                "Intent: Conversational",
+                "Retrieval: Skipped",
+                "LLM: Skipped",
+            ],
+            "status": "Response generated.",
+            "sources": [],
+        }
 
     try:
         with logfire.span("Input Guardrails"):
