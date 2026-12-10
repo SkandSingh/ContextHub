@@ -15,9 +15,11 @@ GREETING_RESPONSE = (
 
 CAPABILITY_RESPONSE = (
     "I can help with the AI/ML knowledge currently available in ContextHub, "
-    "including Transformers, BERT, Vision Transformers, model evaluation, "
-    "fairness, and NIST AI risk guidance. I can also answer questions about "
-    "uploaded documents after they are ingested."
+    "including regression, logistic regression, decision trees, random "
+    "forests, SVMs, k-NN, Naive Bayes, clustering, PCA, neural networks, "
+    "Transformers, model evaluation, fairness, and NIST AI risk guidance. "
+    "I can also answer questions about uploaded documents after they are "
+    "ingested."
 )
 
 _DIRECT_CONVERSATION_RESPONSES = {
